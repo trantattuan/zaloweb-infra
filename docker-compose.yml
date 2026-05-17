@@ -1,0 +1,34 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: ../zaloweb-backend
+      dockerfile: ../zaloweb-infra/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - HEADLESS=true
+      - FRONTEND_URL=http://localhost:3000
+    volumes:
+      - playwright-session:/app/playwright-session
+    restart: unless-stopped
+
+  frontend:
+    image: node:20-slim
+    working_dir: /app
+    command: sh -c "npm install && npm run build && npm start"
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_BACKEND_URL=http://localhost:3001
+      - NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
+    volumes:
+      - ../zaloweb-frontend:/app
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  playwright-session:
